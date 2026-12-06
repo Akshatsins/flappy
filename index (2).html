@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flappy Akshat</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Pixelify+Sans:wght@500;700&display=swap">
+<style>
+/* Layout: the game canvas fills the whole screen, centered, with a small Full screen button in the corner. */
+:root {
+  --bg: #0e0b14;
+  --panel: #1a1524;
+  --gold: #f2c14e;
+  --paper: #f4eee3;
+  --display: 'Pixelify Sans', 'Courier New', monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--paper);
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.stage {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  touch-action: none;
+}
+canvas#game {
+  display: block;
+  background: #2b2250;
+  image-rendering: pixelated;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+canvas#game:focus-visible { outline: 3px solid var(--paper); outline-offset: -3px; }
+.fs {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top, 0px));
+  right: max(10px, env(safe-area-inset-right, 0px));
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--paper);
+  background: rgba(26, 21, 36, 0.85);
+  border: 2px solid var(--gold);
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.fs:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+<style>[hidden]{display:none!important}</style>
+</head>
+<body>
+
+
+<div class="stage" id="stage">
+  <h1 class="sr">Flappy Akshat</h1>
+  <canvas id="game" tabindex="0" role="img" aria-label="Flappy Akshat game. Tap, click or press Space to flap through the roses."></canvas>
+  <button id="fs" class="fs" type="button">Full screen</button>
+  <img id="boyimg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEcAAABvCAYAAAC+T91EAAACO0lEQVR4Xu2cPy9DURiHXW0MLEiKFpEYjCLEQuwdrJ0sFomYmG0SVmwSkVhM/QI+ACIEX0AiKfF/sDAQIUbnNvc955er/j3P2Jz3nOb2+b09t+1pND62VGdxXDlJHNL8evRmzeHDQ2Yocsd95dwW9daA/wwXJwEuTgJRoadkJiet3P8kqvU3F8whVhqYgzkamIM5GpiDORqYgzkamIM5GpiDORqYgzkamJNAVrum4WwvT8aKinOb5kRunU9NWmAOPUcDczBHI/vakrMr7+0hCtWa9E+CWBErDcxJexP4nb1CXdvdPPr0Wsyh52hgTto9x4fBqbVPw47Xp33KTNx5P0hrbhfMoedoYA7maGAO5mhgDuZoRO0DM8GVh/MdqZx1cLm6uIo9lu/KBz+/agwvXsfOVVgQK2KlgTmYo1Gzr4Orsbd1YD7r/EQ6DVmBWBErDcxJwGsT2HC3HbzpK7cXtJdLoHRzGVz1nCuam0LMoedoYA7maETdnb3Bzfa/QKyIlQbmYI4G5mCOBuZgjkZUKS+Ym8DRWfsAx1+EWBErDcxJINt9tuFxWTMeY34Xuyvxw3EumEPP0cAczNHIdq68mJWZ6O81ZB+IFbHSwJykTeD+qn1ggxtPYIccAj2HdyuNqGd0JLiy6anN/PTQh8fGW/M3MrVci7vyAOg59BwNzMEcDczBHA3MwRwNzMEcDczBHA3MwRwNzMEcDczBHA3MwRwN6R8Jzk93tNUcWvv7zHlquZYLsSJWGpiTwDshO1TMaq3bqgAAAABJRU5ErkJggg==" alt="" width="71" height="111" hidden>
+  <img id="girlimg" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABvCAYAAABPRIbJAAACk0lEQVR4Xu2cQUsUYRjHd0pB6BQSRAftGmhgFESC4FcIOgS10ScQ9hB+g6TDgn4BcQs81VGPgSAIRQt18BrRIYhOKYgmRuBl3nmX//D+Z6Zt+/2O4zPvOzv8nv8+s7uYXZt+0FKMH747UzX/IieX7mTqui+ogv8dbpCAGyQYi/19VDMnJHydsUzCIFrMA4MwyCMa0ilMTV6Xp3358VnWDBu0GC3mgUFqUDy9fCUyQKnTijSZL3XlXexeYBAZ5IFBGORR2aDYJE2+IdBitJgHBqlBURXUyfuXHbn87cddWVMnGEQGeWAQBnlgEAZ5YBAGeSQPiuGQd+PhinclAzj8dZy07v7mcu681IGTFqPFPDBIMDbxdauSn9eFPf+HMJdiNYq61i0LBpFBHhiEQR7RQTH8arfJbxH+JrE3LFqMFvPAIDUoqoJBjH86kqemDIYhBzPtwrH9zfyhMtcSo0zWYhAZ5IFBGOQRDekyg+HJ7IS3c6vV2l3dk2vML8mSSq5lELQYLeaBQXUNip3+LbW2ZkGv8bqvl0mlTNZiEBnkgUEY5JH8NN8UvasXi1s9vZs/tl4cONvfTiu5RFqMFvPAIDUoLnReFUp2uo/UeY0Ry5JesHtVeRO7FxhEBnlgEAZ5ZN+31+Tvgyp5ck+EQXHIIYPIII+hf1iNDoHPd71XfU537oNchxajxTwwCIM8MAiDPDAIgzwwCIM8MAiDPDBIkE3P31M1UT6+6eU+iXy78UKus/jkWa7m5v22/Kf74T6plNkrBgaRQR4YJBj6TxRjpORdKhhEBnlgEAZ5YBAGeWAQBnlUNiiGD6KjAi1Gi3lg0Cg+rDaZdxhEBnlgEAZ5JA+KWf+nt3NJmtpnELQYLeaBQYLfKp+EBH3e/gsAAAAASUVORK5CYII=" alt="" width="72" height="111" hidden>
+</div>
+
+<script>
+(function () {
+  var W = 360, H = 560, GROUND = 64, PW = 56, GAP = 172, STEM = 16, HEAD_H = 44;
+  var SPEED = 2.3, GRAV = 0.42, FLAP = -7.1, SPACING = 200;
+  var BW = 30, BH = 47, MINH = 520, MAXH = 820;
+
+  var stage = document.getElementById('stage');
+  var cv = document.getElementById('game');
+  var ctx = cv.getContext('2d');
+  var fsBtn = document.getElementById('fs');
+  var boy = document.getElementById('boyimg');
+  var girl = document.getElementById('girlimg');
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var dpr = 1, sc = 1;
+
+  // What Jaanu says every 5 points. Change these lines to whatever you like.
+  var NICE = [
+    'You make me smile even when I am angry.',
+    'Your bad English is my favourite English.',
+    'You are the best part of my day.',
+    'You tell the best stories at night.',
+    'I sleep happy because of you.',
+    'You try so hard for me. I see it.',
+    'You are so sweet when you say sorry.',
+    'You make the distance feel small.',
+    'Your ya ya ya makes my day.',
+    'You build the cutest things for me.',
+    'You are smart and kind. Both.',
+    'I am proud of you.',
+    'You make me feel safe.',
+    'I miss you every single day.',
+    'You are my favourite person.',
+    'I love you, Akshat.'
+  ];
+  var DEATH = [
+    'no no no.', 'You are evicted.', 'Bad English strikes again.',
+    'Jaanu is typing...', 'Say sorry again.', 'Bigg Boss is watching.'
+  ];
+  // One power-up every 20 points, in this order, then it starts over.
+  var POWERS = [
+    { key: 'shield', name: 'Rose Shield', desc: 'Survive one crash.' },
+    { key: 'gap', name: 'Wide Open Heart', desc: 'Bigger gaps for 12 seconds.', secs: 12 },
+    { key: 'slow', name: 'Slow Dance', desc: 'Everything slows down for 10 seconds.', secs: 10 },
+    { key: 'ghost', name: 'Hug Mode', desc: 'Fly through the roses for 6 seconds.', secs: 6 },
+    { key: 'wings', name: 'Heart Wings', desc: 'Floaty flying and double points for 12 seconds.', secs: 12 }
+  ];
+
+  var state, bird, pipes, score, best, fx, banner, shake, deadAt, deathMsg, hudY;
+  var worldX, pu, extra, invuln, niceIdx;
+  best = 0;
+  try { best = parseInt(localStorage.getItem('flappy-akshat-best') || '0', 10) || 0; } catch (e) {}
+
+  var STARS = [];
+  for (var i = 0; i < 34; i++) STARS.push([(i * 97) % W, 14 + (i * 53) % 230, i % 5 === 0 ? 3 : 2]);
+
+  function setState(s) {
+    state = s;
+    fsBtn.style.visibility = s === 'play' ? 'hidden' : 'visible';
+  }
+
+  function layout() {
+    var iw = window.innerWidth, ih = window.innerHeight;
+    sc = Math.min(iw / W, 1.5);
+    var h = ih / sc;
+    if (h < MINH) { sc = ih / MINH; h = MINH; }
+    if (h > MAXH) h = MAXH;
+    H = Math.round(h);
+    var cssW = W * sc, cssH = H * sc;
+    cv.style.width = cssW + 'px';
+    cv.style.height = cssH + 'px';
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
+    cv.width = Math.round(cssW * dpr);
+    cv.height = Math.round(cssH * dpr);
+    if (bird && bird.y + BH > H - GROUND) bird.y = H - GROUND - BH;
+  }
+
+  function reset() {
+    setState('ready');
+    bird = { x: 84, y: 73 + Math.round((H - 560) / 2), vy: 0 };
+    pipes = [];
+    score = 0;
+    fx = [];
+    banner = null;
+    hudY = 62;
+    shake = 0;
+    deadAt = 0;
+    worldX = 0;
+    extra = 0;
+    invuln = 0;
+    niceIdx = 0;
+    pu = { shield: false, gap: 0, slow: 0, ghost: 0, wings: 0 };
+  }
+  layout();
+  reset();
+
+  function spawn(x) {
+    var minTop = 140, maxTop = H - GROUND - GAP - 100;
+    pipes.push({ x: x, top: minTop + Math.random() * (maxTop - minTop), passed: false });
+  }
+
+  function flap() {
+    var now = performance.now();
+    if (state === 'ready') {
+      setState('play');
+      spawn(W + 40);
+      bird.vy = pu.wings > 0 ? -5.6 : FLAP;
+    } else if (state === 'play') {
+      bird.vy = pu.wings > 0 ? -5.6 : FLAP;
+    } else if (state === 'dead' && now - deadAt > 600) {
+      reset();
+    }
+  }
+
+  function die() {
+    setState('dead');
+    deadAt = performance.now();
+    deathMsg = DEATH[Math.floor(Math.random() * DEATH.length)];
+    shake = reduce ? 0 : 10;
+    if (score > best) {
+      best = score;
+      try { localStorage.setItem('flappy-akshat-best', String(best)); } catch (e) {}
+    }
+  }
+
+  // Returns true when the crash ended the run.
+  function crash(now) {
+    if (pu.ghost > 0 || invuln > 0) return false;
+    if (pu.shield) {
+      pu.shield = false;
+      invuln = 100;
+      bird.vy = -6.5;
+      shake = reduce ? 0 : 6;
+      fx.push({ x: bird.x - 6, y: bird.y - 8, t: 0, msg: 'shield!' });
+      return false;
+    }
+    die();
+    return true;
+  }
+
+  function wrapText(str, maxW) {
+    ctx.font = "700 14px 'Pixelify Sans', 'Courier New', monospace";
+    var words = str.split(' '), lines = [], cur = '';
+    for (var i = 0; i < words.length; i++) {
+      var t = cur ? cur + ' ' + words[i] : words[i];
+      if (ctx.measureText(t).width > maxW && cur) { lines.push(cur); cur = words[i]; }
+      else cur = t;
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  function grant(idx) {
+    var def = POWERS[idx % POWERS.length];
+    if (def.key === 'shield') pu.shield = true;
+    else pu[def.key] = def.secs * 60;
+    return def;
+  }
+
+  function addScore(n, now) {
+    var old = score;
+    score += n;
+    for (var m = Math.floor(old / 5) + 1; m <= Math.floor(score / 5); m++) {
+      var pts = m * 5;
+      banner = { text: NICE[niceIdx % NICE.length], until: now + 3600, power: null };
+      niceIdx += 1;
+      if (pts % 20 === 0) banner.power = grant(pts / 20 - 1);
+    }
+  }
+
+  stage.addEventListener('pointerdown', function (e) {
+    if (e.target === fsBtn) return;
+    e.preventDefault();
+    flap();
+  });
+  window.addEventListener('keydown', function (e) {
+    if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+      e.preventDefault();
+      if (!e.repeat) flap();
+    }
+  });
+  window.addEventListener('resize', layout);
+  window.addEventListener('orientationchange', function () { setTimeout(layout, 200); });
+  document.addEventListener('fullscreenchange', function () { setTimeout(layout, 100); });
+
+  var rootEl = document.documentElement;
+  var canFs = !!(rootEl.requestFullscreen || rootEl.webkitRequestFullscreen);
+  if (!canFs) fsBtn.hidden = true;
+  fsBtn.addEventListener('click', function () {
+    try {
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      } else {
+        var r = (rootEl.requestFullscreen || rootEl.webkitRequestFullscreen).call(rootEl);
+        if (r && r.catch) r.catch(function () {});
+      }
+    } catch (err) {}
+  });
+
+  function update(dt, now) {
+    if (state === 'ready') {
+      worldX += SPEED * 0.6 * dt;
+      bird.y = 73 + Math.round((H - 560) / 2) + (reduce ? 0 : Math.sin(now / 220) * 7);
+      return;
+    }
+    if (state === 'play') {
+      var speed = SPEED * (pu.slow > 0 ? 0.55 : 1);
+      var grav = GRAV * (pu.wings > 0 ? 0.55 : 1);
+      ['gap', 'slow', 'ghost', 'wings'].forEach(function (k) { pu[k] = Math.max(0, pu[k] - dt); });
+      invuln = Math.max(0, invuln - dt);
+      var bannerOn = banner && now < banner.until;
+      var hudTarget = bannerOn ? 12 + (banner.power ? 134 : 70) + 52 : 62;
+      hudY += (hudTarget - hudY) * Math.min(1, 0.18 * dt);
+      extra += ((pu.gap > 0 ? 60 : 0) - extra) * 0.08 * dt;
+
+      bird.vy += grav * dt;
+      bird.y += bird.vy * dt;
+      worldX += speed * dt;
+      if (bird.y < 0) { bird.y = 0; bird.vy = 0; }
+      for (var i = 0; i < pipes.length; i++) pipes[i].x -= speed * dt;
+      while (pipes.length && pipes[0].x + PW < -10) pipes.shift();
+      var last = pipes[pipes.length - 1];
+      if (!last || last.x < W - SPACING) spawn(W + 20);
+
+      var bx = bird.x + 5, by = bird.y + 5, bw = BW - 10, bh = BH - 10;
+      var ended = false;
+      if (by + bh >= H - GROUND) {
+        bird.y = H - GROUND - BH;
+        by = bird.y + 5;
+        if (bird.vy > 0) bird.vy = 0;
+        ended = crash(now);
+      }
+      for (var j = 0; j < pipes.length && !ended; j++) {
+        var p = pipes[j];
+        var top = p.top - extra / 2, bot = p.top + GAP + extra / 2;
+        var sx = p.x + (PW - STEM) / 2, hit = false;
+        if (bx + bw > sx && bx < sx + STEM && (by < top || by + bh > bot)) hit = true;
+        if (bx + bw > p.x && bx < p.x + PW) {
+          if (by < top && by + bh > top - HEAD_H) hit = true;
+          if (by + bh > bot && by < bot + HEAD_H) hit = true;
+        }
+        if (hit) ended = crash(now);
+        if (!ended && !p.passed && p.x + PW < bird.x) {
+          p.passed = true;
+          var gain = pu.wings > 0 ? 2 : 1;
+          addScore(gain, now);
+          fx.push({ x: bird.x + BW, y: bird.y - 4, t: 0, msg: '+' + gain });
+        }
+      }
+    } else if (state === 'dead') {
+      bird.vy += GRAV * dt;
+      bird.y += bird.vy * dt;
+      if (bird.y + BH >= H - GROUND) { bird.y = H - GROUND - BH; bird.vy = 0; }
+    }
+    for (var k = fx.length - 1; k >= 0; k--) {
+      fx[k].t += dt;
+      if (fx[k].t > 40) fx.splice(k, 1);
+    }
+    if (shake > 0) shake = Math.max(0, shake - 0.6 * dt);
+  }
+
+  function text(str, x, y, size, color, align, weight) {
+    ctx.font = (weight || 700) + ' ' + size + "px 'Pixelify Sans', 'Courier New', monospace";
+    ctx.textAlign = align || 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = color;
+    ctx.fillText(str, x, y);
+  }
+
+  function hills(off, base, amp, seed, color) {
+    ctx.fillStyle = color;
+    off = Math.floor(off);
+    for (var x = -(off % 12); x < W + 12; x += 12) {
+      var idx = (((Math.floor((x + off) / 12)) % 60) + 60) % 60;
+      var h = base + amp * (Math.sin(2 * Math.PI * idx / 60 * 2 + seed) * 0.6 + Math.sin(2 * Math.PI * idx / 60 * 5 + seed * 2) * 0.4);
+      h = Math.round(h / 6) * 6;
+      ctx.fillRect(x, h, 12, H - h);
+    }
+  }
+
+  function panel(x, y, w, h) {
+    ctx.fillStyle = 'rgba(26,21,36,0.94)';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = '#e3262e';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+  }
+
+  var ROSE = [
+    '....DRRRRD....',
+    '..DRRRLLRRRD..',
+    '.DRRLLRRDRRRD.',
+    'DRRLRRDDRRRRRD',
+    'DRRLRDRRDRRRRD',
+    'DRRRRDRRRRDRRD',
+    'DRRRRRRRRRDRRD',
+    '.DRRRRRRRRRRD.',
+    '..DDRRRRRRDD..',
+    '..GGDDDDDDGG..',
+    '....GGGGGG....'
+  ];
+  var ROSE_COL = { D: '#7a1228', R: '#e3262e', L: '#ff7b7b', G: '#2f7a4a' };
+  function makeRose(flip) {
+    var c = document.createElement('canvas');
+    c.width = PW; c.height = HEAD_H;
+    var g = c.getContext('2d');
+    for (var y = 0; y < ROSE.length; y++) {
+      for (var x = 0; x < ROSE[y].length; x++) {
+        var ch = ROSE[y][x];
+        if (ch === '.') continue;
+        g.fillStyle = ROSE_COL[ch];
+        g.fillRect(x * 4, (flip ? ROSE.length - 1 - y : y) * 4, 4, 4);
+      }
+    }
+    return c;
+  }
+  var ROSE_UP = makeRose(false), ROSE_DOWN = makeRose(true);
+
+  function stem(x, y0, y1) {
+    if (y1 <= y0) return;
+    ctx.fillStyle = '#2f7a4a'; ctx.fillRect(x, y0, STEM, y1 - y0);
+    ctx.fillStyle = '#4aa86a'; ctx.fillRect(x + 2, y0, 4, y1 - y0);
+    ctx.fillStyle = '#1f5a38'; ctx.fillRect(x + STEM - 4, y0, 4, y1 - y0);
+  }
+  function leaf(x, y, dir) {
+    var lx = dir < 0 ? x - 10 : x + STEM;
+    ctx.fillStyle = '#3d9a5c'; ctx.fillRect(lx, y, 10, 6);
+    ctx.fillStyle = '#1f5a38'; ctx.fillRect(lx + (dir < 0 ? 0 : 6), y + 4, 4, 4);
+  }
+
+  function drawPipe(p) {
+    var x = Math.round(p.x), top = Math.round(p.top - extra / 2), bot = Math.round(p.top + GAP + extra / 2);
+    var groundY = H - GROUND, sx = x + (PW - STEM) / 2;
+    var k;
+    stem(sx, 0, top - HEAD_H + 4);
+    for (k = 0; top - HEAD_H - 26 - k * 58 > 4; k++) leaf(sx, top - HEAD_H - 26 - k * 58, k % 2 ? 1 : -1);
+    ctx.drawImage(ROSE_DOWN, x, top - HEAD_H);
+    stem(sx, bot + HEAD_H - 4, groundY);
+    for (k = 0; bot + HEAD_H + 22 + k * 58 < groundY - 10; k++) leaf(sx, bot + HEAD_H + 22 + k * 58, k % 2 ? -1 : 1);
+    ctx.drawImage(ROSE_UP, x, bot);
+  }
+
+  function drawBird(now) {
+    var by = Math.round(bird.y), bx = Math.round(bird.x);
+    var alpha = 1;
+    if (pu.ghost > 0) alpha = 0.5;
+    else if (invuln > 0 && Math.floor(now / 90) % 2 === 0) alpha = 0.4;
+
+    if (pu.wings > 0) {
+      var up = Math.floor(now / 140) % 2 === 0;
+      ctx.fillStyle = '#f4eee3';
+      ctx.fillRect(bx - 12, by + (up ? 12 : 20), 12, 6);
+      ctx.fillRect(bx - 8, by + (up ? 18 : 26), 8, 5);
+      ctx.fillStyle = '#ff9aa8';
+      ctx.fillRect(bx - 12, by + (up ? 12 : 20), 4, 6);
+    }
+    ctx.globalAlpha = alpha;
+    if (boy.complete && boy.naturalWidth) ctx.drawImage(boy, bx, by, BW, BH);
+    else { ctx.fillStyle = '#1d1b22'; ctx.fillRect(bx, by, BW, BH); }
+    ctx.globalAlpha = 1;
+
+    if (pu.shield) {
+      var pulse = 0.55 + 0.25 * Math.sin(now / 160);
+      ctx.beginPath();
+      ctx.arc(bx + BW / 2, by + BH / 2, 36, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,154,168,0.14)';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(255,154,168,' + pulse + ')';
+      ctx.stroke();
+    }
+  }
+
+  function activeRows() {
+    var rows = [];
+    POWERS.forEach(function (d) {
+      if (d.key === 'shield') { if (pu.shield) rows.push({ name: d.name + ' ready', frac: 1 }); }
+      else if (pu[d.key] > 0) rows.push({ name: d.name + ' ' + Math.ceil(pu[d.key] / 60) + 's', frac: pu[d.key] / (d.secs * 60) });
+    });
+    return rows;
+  }
+
+  function draw(now) {
+    ctx.setTransform(dpr * sc, 0, 0, dpr * sc, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    if (shake > 0) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+
+    ctx.fillStyle = '#2b2250'; ctx.fillRect(-10, -10, W + 20, H * 0.27 + 10);
+    ctx.fillStyle = '#35295f'; ctx.fillRect(-10, H * 0.27, W + 20, H * 0.16);
+    ctx.fillStyle = '#42347a'; ctx.fillRect(-10, H * 0.43, W + 20, H);
+    ctx.fillStyle = '#ffffff';
+    for (var s = 0; s < STARS.length; s++) {
+      ctx.globalAlpha = reduce ? 0.7 : 0.45 + 0.4 * Math.abs(Math.sin(now / 900 + s));
+      ctx.fillRect(STARS[s][0], STARS[s][1], STARS[s][2], STARS[s][2]);
+    }
+    ctx.globalAlpha = 1;
+
+    hills(worldX * 0.15, H - 230, 36, 0.5, '#1a1f55');
+    hills(worldX * 0.39, H - 168, 26, 2.1, '#17306a');
+
+    for (var i = 0; i < pipes.length; i++) drawPipe(pipes[i]);
+
+    var gy = H - GROUND, gx = worldX % 18;
+    ctx.fillStyle = '#1f3b3a'; ctx.fillRect(-10, gy, W + 20, GROUND);
+    ctx.fillStyle = '#2c5550'; ctx.fillRect(-10, gy, W + 20, 4);
+    ctx.fillStyle = '#2a2548'; ctx.fillRect(-10, H - 26, W + 20, 30);
+    for (var d = -18; d < W + 18; d += 18) {
+      var dx = Math.round(d - gx);
+      ctx.fillStyle = (Math.round(d / 18) % 7 === 0) ? '#f2c14e' : '#4a3f7a';
+      ctx.fillRect(dx, H - 16, 10, 6);
+    }
+
+    drawBird(now);
+
+    for (var f = 0; f < fx.length; f++) {
+      ctx.globalAlpha = Math.max(0, 1 - fx[f].t / 40);
+      text(fx[f].msg, fx[f].x + 4, fx[f].y - fx[f].t * 0.8, 16, '#f2c14e', 'left', 700);
+    }
+    ctx.globalAlpha = 1;
+
+    if (pu.slow > 0) { ctx.fillStyle = 'rgba(90,130,255,0.10)'; ctx.fillRect(-10, -10, W + 20, H + 20); }
+
+    if (state !== 'ready') {
+      text(String(score), W / 2 + 2, hudY + 2, 46, '#17110a', 'center', 700);
+      text(String(score), W / 2, hudY, 46, '#f4eee3', 'center', 700);
+      text('forgiven', W / 2, hudY + 20, 12, '#f2c14e', 'center', 700);
+      var rows = activeRows();
+      for (var r = 0; r < rows.length; r++) {
+        var ry = hudY + 42 + r * 24;
+        text(rows[r].name, W / 2, ry, 12, '#f4eee3', 'center', 700);
+        ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(W / 2 - 45, ry + 4, 90, 5);
+        ctx.fillStyle = '#f2c14e'; ctx.fillRect(W / 2 - 45, ry + 4, Math.round(90 * rows[r].frac), 5);
+      }
+    }
+
+    if (banner && now < banner.until && state === 'play') {
+      var lines = wrapText(banner.text, W - 28 - 56 - 10).slice(0, 2);
+      var ph = banner.power ? 134 : 70;
+      panel(14, 12, W - 28, ph);
+      if (girl.complete && girl.naturalWidth) ctx.drawImage(girl, 22, 19, 28, 43);
+      text('Jaanu', 62, 30, 12, '#f2c14e', 'left', 700);
+      for (var l = 0; l < lines.length; l++) text(lines[l], 62, 48 + l * 17, 14, '#f4eee3', 'left', 700);
+      if (banner.power) {
+        ctx.fillStyle = '#3a2f48'; ctx.fillRect(22, 84, W - 44, 2);
+        text('POWER-UP', 24, 106, 12, '#e3262e', 'left', 700);
+        text(banner.power.name, W - 24, 106, 18, '#f2c14e', 'right', 700);
+        var dl = wrapText(banner.power.desc, W - 52).slice(0, 2);
+        for (var q = 0; q < dl.length; q++) text(dl[q], 24, 126 + q * 15, 13, '#f4eee3', 'left', 500);
+      }
+    }
+
+    var oy = Math.round((H - 560) / 2);
+    if (state === 'ready') {
+      panel(30, 150 + oy, W - 60, 244);
+      text('For Jaanu', W / 2, 180 + oy, 13, '#f2c14e', 'center', 700);
+      text('Flappy Akshat', W / 2, 218 + oy, 30, '#f4eee3', 'center', 700);
+      text('Tap to flap', W / 2, 262 + oy, 22, '#f2c14e', 'center', 700);
+      text('Fly through the roses.', W / 2, 292 + oy, 14, '#f4eee3', 'center', 500);
+      text('Every 5 points Jaanu says', W / 2, 322 + oy, 13, '#b3a9c2', 'center', 500);
+      text('something nice about you.', W / 2, 340 + oy, 13, '#b3a9c2', 'center', 500);
+      text('Every 20 points: a power-up.', W / 2, 364 + oy, 13, '#f2c14e', 'center', 700);
+      if (best > 0) text('Best: ' + best, W / 2, 386 + oy, 12, '#b3a9c2', 'center', 500);
+    }
+
+    if (state === 'dead') {
+      panel(34, 150 + oy, W - 68, 200);
+      if (girl.complete && girl.naturalWidth) ctx.drawImage(girl, W / 2 - 18, 162 + oy, 36, 56);
+      text('Jaanu: ' + deathMsg, W / 2, 248 + oy, 17, '#f4eee3', 'center', 700);
+      text('Forgiven: ' + score, W / 2, 282 + oy, 22, '#f2c14e', 'center', 700);
+      text('Best: ' + best, W / 2, 306 + oy, 14, '#b3a9c2', 'center', 500);
+      if (now - deadAt > 600) text('Tap to say sorry again', W / 2, 334 + oy, 14, '#f4eee3', 'center', 700);
+    }
+  }
+
+  var lastT = performance.now();
+  function frame(now) {
+    var dt = Math.min((now - lastT) / 16.667, 2.5);
+    lastT = now;
+    update(dt, now);
+    draw(now);
+    requestAnimationFrame(frame);
+  }
+  if (document.fonts && document.fonts.load) {
+    try { document.fonts.load("700 16px 'Pixelify Sans'"); } catch (e) {}
+  }
+  requestAnimationFrame(function (t) { lastT = t; frame(t); });
+})();
+</script>
+
+</body>
+</html>
